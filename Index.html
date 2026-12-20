@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Treeniagentti</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#101827;
+ color:white;
+ font-family:Arial,sans-serif;
+ padding:18px;
+ padding-bottom:80px
+}
+h1{color:#38bdf8}
+h2{font-size:21px}
+.card{
+ background:#1e293b;
+ padding:18px;
+ border-radius:15px;
+ margin-bottom:16px
+}
+button,select,input,textarea{
+ width:100%;
+ padding:13px;
+ margin:6px 0;
+ border-radius:9px;
+ border:1px solid #475569;
+ font-size:16px
+}
+button{
+ background:#0284c7;
+ color:white;
+ border:0;
+ font-weight:bold
+}
+button:active{background:#0369a1}
+input,select,textarea{
+ background:#334155;
+ color:white
+}
+nav{
+ position:fixed;
+ bottom:0;
+ left:0;
+ width:100%;
+ display:flex;
+ background:#020617;
+ padding:7px
+}
+nav button{
+ font-size:12px;
+ padding:12px 2px;
+ margin:2px
+}
+section{display:none}
+section.active{display:block}
+small{color:#cbd5e1}
+.good{color:#4ade80}
+.warn{color:#facc15}
+.row{
+ border-bottom:1px solid #475569;
+ padding:9px 0
+}
+</style>
+</head>
+
+<body>
+
+<h1>💪 Treeniagentti</h1>
+<small>Henkilökohtainen treenipäiväkirjasi</small>
+
+<section id="home" class="active">
+
+<div class="card">
+<h2>🏋️ Harjoituskausi</h2>
+
+<select id="period">
+<option value="massa">Lihasmassakausi</option>
+<option value="perus">Perusvoimakausi</option>
+<option value="voima">Voimakausi</option>
+</select>
+
+<label>Treenipäiviä viikossa</label>
+<select id="days">
+<option value="2">2 päivää</option>
+<option value="3">3 päivää</option>
+<option value="4">4 päivää</option>
+</select>
+
+<button onclick="savePeriod()">
+Tallenna harjoituskausi
+</button>
+
+<p id="periodInfo"></p>
+</div>
+
+<div class="card">
+<h2>📋 Seuraava harjoitus</h2>
+<div id="program"></div>
+</div>
+
+<div class="card">
+<h2>🤖 Treeniagentin ehdotus</h2>
+<p id="advice"></p>
+<button id="accept" onclick="acceptAdvice()"
+style="display:none">
+Hyväksy ehdotus
+</button>
+</div>
+
+</section>
+
+<section id="train">
+
+<div class="card">
+<h2>📝 Kirjaa harjoitussarja</h2>
+
+<label>Liike</label>
+<select id="exercise">
+<option>Kyykky</option>
+<option>Penkkipunnerrus</option>
+<option>Maastaveto</option>
+<option>Pystypunnerrus</option>
+<option>Kulmasoutu</option>
+<option>Ylätalja</option>
+<option>Jalkaprässi</option>
+<option>Hauiskääntö</option>
+<option>Ojentajapunnerrus</option>
+</select>
+
+<label>Paino (kg)</label>
+<input id="weight" type="number"
+min="0" max="1000" step="0.5" value="20">
+
+<label>Toistot</label>
+<input id="reps" type="number"
+min="1" max="100" value="8">
+
+<label>Rasittavuus RPE (1–10)</label>
+<input id="rpe" type="number"
+min="1" max="10" value="7">
+
+<button onclick="saveSet()">Tallenna sarja</button>
+
+<p id="saved"></p>
+</div>
+
+<div class="card">
+<h2>📚 Harjoitushistoria</h2>
+<div id="history"></div>
+</div>
+
+</section>
+
+<section id="stats">
+
+<div class="card">
+<h2>📊 Kehitystilastot</h2>
+<div id="statistics"></div>
+</div>
+
+</section>
+
+<section id="recovery">
+
+<div class="card">
+<h2>❤️ Palautuminen</h2>
+
+<label>Unen laatu (1–5)</label>
+<input id="sleep" type="number"
+min="1" max="5" value="3">
+
+<label>Energia (1–5)</label>
+<input id="energy" type="number"
+min="1" max="5" value="3">
+
+<label>Lihasarkuus (1–5)</label>
+<input id="soreness" type="number"
+min="1" max="5" value="2">
+
+<label>Muistiinpanot</label>
+<textarea id="notes"></textarea>
+
+<button onclick="saveRecovery()">
+Tallenna palautuminen
+</button>
+
+<p id="recoveryInfo"></p>
+</div>
+
+</section>
+
+<section id="settings">
+
+<div class="card">
+<h2>💾 Tietojen varmuuskopiointi</h2>
+
+<button onclick="backup()">Vie varmuuskopio</button>
+
+<label>Palauta JSON-varmuuskopio</label>
+<input id="restoreFile" type="file"
+accept=".json,application/json">
+
+<button onclick="restore()">
+Palauta tiedot
+</button>
+</div>
+
+<div class="card">
+<h2>🔒 Yksityisyys</h2>
+<p>Treeni- ja palautumistiedot tallennetaan
+puhelimesi selaimen paikalliseen tallennustilaan.</p>
+
+<p>Sovellus ei lähetä päiväkirjamerkintöjä
+ulkopuoliselle palvelimelle.</p>
+
+<button onclick="clearData()">
+Poista kaikki tiedot
+</button>
+</div>
+
+<div class="card">
+<h2>📡 Offline-tila</h2>
+<p id="offlineStatus">Tarkistetaan...</p>
+</div>
+
+</section>
+
+<nav>
+<button onclick="tab('home')">Kausi</button>
+<button onclick="tab('train')">Treeni</button>
+<button onclick="tab('stats')">Tilastot</button>
+<button onclick="tab('recovery')">Palautuminen</button>
+<button onclick="tab('settings')">Tiedot</button>
+</nav>
+
+<script>
+"use strict";
+
+const KEY="treeniagentti_v1";
+
+const initial={
+ period:"massa",
+ days:3,
+ sets:[],
+ recovery:[],
+ accepted:{}
+};
+
+let db;
+
+try{
+ const stored=localStorage.getItem(KEY);
+ db=stored?JSON.parse(stored):structuredClone(initial);
+ if(!db || !Array.isArray(db.sets) ||
+ !Array.isArray(db.recovery)) throw Error();
+}catch(e){
+ db=structuredClone(initial);
+ alert("Tallennettuja tietoja ei voitu lukea.");
+}
+
+const plans={
+ massa:{
+ name:"Lihasmassakausi",
+ reps:"8–12",
+ exercises:["Kyykky","Penkkipunnerrus",
+ "Kulmasoutu","Pystypunnerrus"]
+ },
+ perus:{
+ name:"Perusvoimakausi",
+ reps:"6–8",
+ exercises:["Kyykky","Penkkipunnerrus",
+ "Maastaveto","Ylätalja"]
+ },
+ voima:{
+ name:"Voimakausi",
+ reps:"3–5",
+ exercises:["Kyykky","Penkkipunnerrus",
+ "Maastaveto","Pystypunnerrus"]
+ }
+};
+
+function store(){
+ try{
+  localStorage.setItem(KEY,JSON.stringify(db));
+  return true;
+ }catch(e){
+  alert("Tallennus epäonnistui. Tee varmuuskopio.");
+  return false;
+ }
+}
+
+function tab(id){
+ document.querySelectorAll("section").forEach(
+  s=>s.classList.remove("active")
+ );
+ document.getElementById(id).classList.add("active");
+ render();
+}
+
+function savePeriod(){
+ const next=document.getElementById("period").value;
+ const days=Number(document.getElementById("days").value);
+
+ if(next!==db.period &&
+ !confirm("Vaihdetaanko harjoituskausi?")) return;
+
+ db.period=next;
+ db.days=days;
+ if(store()) render();
+}
+
+function saveSet(){
+ const exercise=document.getElementById("exercise").value;
+ const weight=Number(document.getElementById("weight").value);
+ const reps=Number(document.getElementById("reps").value);
+ const rpe=Number(document.getElementById("rpe").value);
+
+ if(!Number.isFinite(weight)||weight<0||weight>1000||
+ !Number.isInteger(reps)||reps<1||reps>100||
+ !Number.isFinite(rpe)||rpe<1||rpe>10){
+  alert("Tarkista paino, toistot ja RPE.");
+  return;
+ }
+
+ db.sets.push({
+  date:new Date().toISOString(),
+  exercise,weight,reps,rpe,
+  period:db.period
+ });
+
+ if(!store()){
+  db.sets.pop();
+  return;
+ }
+
+ document.getElementById("saved").textContent=
+ "✅ Sarja tallennettu";
+ render();
+}
+
+function saveRecovery(){
+ const sleep=Number(document.getElementById("sleep").value);
+ const energy=Number(document.getElementById("energy").value);
+ const soreness=Number(document.getElementById("soreness").value);
+
+ if([sleep,energy,soreness].some(
+ n=>!Number.isInteger(n)||n<1||n>5)){
+  alert("Anna arviot asteikolla 1–5.");
+  return;
+ }
+
+ db.recovery.push({
+  date:new Date().toISOString(),
+  sleep,energy,soreness,
+  notes:document.getElementById("notes").value
+ });
+
+ if(!store()){
+  db.recovery.pop();
+  return;
+ }
+
+ document.getElementById("recoveryInfo").textContent=
+ "✅ Palautuminen kirjattu";
+ render();
+}
+
+function latestRecovery(){
+ return db.recovery[db.recovery.length-1];
+}
+
+function recommendations(){
+ const recovery=latestRecovery();
+
+ if(recovery &&
+ (recovery.sleep<=2||
+ recovery.energy<=2||
+ recovery.soreness>=4)){
+  return {
+   text:"Palautumisarviosi on heikko. "+
+   "Harkitse kevyempää harjoitusta tai lepoa. "+
+   "Vältä painojen lisäämistä tänään.",
+   key:null
+  };
+ }
+
+ const plan=plans[db.period];
+ const upper=Number(plan.reps.split("–")[1]);
+
+ for(const exercise of plan.exercises){
+  const sets=db.sets.filter(
+   x=>x.exercise===exercise&&x.period===db.period
+  ).slice(-3);
+
+  if(sets.length!==3) continue;
+
+  const sameWeight=sets.every(
+   x=>x.weight===sets[0].weight
+  );
+
+  const ready=sets.every(
+   x=>x.reps>=upper&&x.rpe<=8
+  );
+
+  if(sameWeight&&ready&&sets[0].weight>0){
+   const key=exercise+"_"+db.period+"_"+sets[2].date;
+
+   if(!db.accepted[key]){
+    return {
+     text:exercise+
+     ": tavoitetoistot saavutettu kolmessa "+
+     "viimeisessä sarjassa samalla painolla. "+
+     "Voit harkita pientä painonlisäystä "+
+     "seuraavalla harjoituskerralla.",
+     key
+    };
+   }
+  }
+ }
+
+ return {
+  text:"Jatka harjoittelun kirjaamista. "+
+  "Pidä kuormitus hallittuna ja seuraa palautumistasi.",
+  key:null
+ };
+}
+
+let currentAdvice=null;
+
+function acceptAdvice(){
+ if(!currentAdvice||!currentAdvice.key)return;
+
+ if(confirm("Merkitäänkö ehdotus hyväksytyksi? "+
+ "Painot eivät muutu automaattisesti.")){
+  db.accepted[currentAdvice.key]=true;
+  store();
+  render();
+ }
+}
+
+function render(){
+ document.getElementById("period").value=db.period;
+ document.getElementById("days").value=String(db.days);
+
+ const p=plans[db.period];
+
+ document.getElementById("periodInfo").textContent=
+ p.name+" | Tavoite "+p.reps+" toistoa";
+
+ const box=document.getElementById("program");
+ box.replaceChildren();
+
+ const heading=document.createElement("p");
+ heading.textContent=
+ db.days+" harjoituspäivää viikossa. "+
+ "Aloita kevyillä, hallituilla kuormilla.";
+ box.append(heading);
+
+ p.exercises.forEach(ex=>{
+  const line=document.createElement("div");
+  line.className="row";
+  line.textContent=ex+" – "+p.reps+" toistoa";
+  box.append(line);
+ });
+
+ const advice=recommendations();
+ currentAdvice=advice;
+
+ document.getElementById("advice").textContent=advice.text;
+ document.getElementById("accept").style.display=
+ advice.key?"block":"none";
+
+ const history=document.getElementById("history");
+ history.replaceChildren();
+
+ db.sets.slice(-30).reverse().forEach(s=>{
+  const div=document.createElement("div");
+  div.className="row";
+  div.textContent=
+   new Date(s.date).toLocaleDateString("fi-FI")+
+   " | "+s.exercise+" | "+s.weight+" kg × "+
+   s.reps+" | RPE "+s.rpe;
+  history.append(div);
+ });
+
+ if(!db.sets.length){
+  history.textContent="Ei vielä kirjattuja sarjoja.";
+ }
+
+ const volume=db.sets.reduce(
+  (a,s)=>a+s.weight*s.reps,0
+ );
+
+ const days=new Set(db.sets.map(
+  s=>new Date(s.date).toLocaleDateString("sv-SE")
+ )).size;
+
+ const records={};
+
+ db.sets.forEach(s=>{
+  records[s.exercise]=Math.max(
+   records[s.exercise]||0,s.weight
+  );
+ });
+
+ const stats=document.getElementById("statistics");
+ stats.replaceChildren();
+
+ const summary=document.createElement("p");
+ summary.textContent=
+ "Sarjoja: "+db.sets.length+
+ " | Harjoituspäiviä: "+days+
+ " | Kokonaisvolyymi: "+volume.toFixed(1)+" kg";
+ stats.append(summary);
+
+ Object.entries(records).forEach(([name,weight])=>{
+  const row=document.createElement("p");
+  row.textContent=name+": suurin kirjattu paino "+weight+" kg";
+  stats.append(row);
+ });
+}
+
+function backup(){
+ const blob=new Blob(
+  [JSON.stringify(db,null,2)],
+  {type:"application/json"}
+ );
+
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement("a");
+ link.href=url;
+ link.download="treeniagentti-varmuuskopio.json";
+ document.body.append(link);
+ link.click();
+ link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+async function restore(){
+ const file=document.getElementById("restoreFile").files[0];
+
+ if(!file){
+  alert("Valitse ensin varmuuskopiotiedosto.");
+  return;
+ }
+
+ try{
+  const data=JSON.parse(await file.text());
+
+  if(!Array.isArray(data.sets)||
+  !Array.isArray(data.recovery)||
+  !plans[data.period]||
+  ![2,3,4].includes(data.days)||
+  typeof data.accepted!=="object"||
+  !data.accepted||
+  Array.isArray(data.accepted)){
+   throw Error();
+  }
+
+  if(!confirm("Korvataanko nykyiset tiedot?"))return;
+
+  const previous=db;
+  db=data;
+
+  if(!store()){
+   db=previous;
+   return;
+  }
+
+  render();
+  alert("Varmuuskopio palautettu.");
+ }catch(e){
+  alert("Varmuuskopio ei ole kelvollinen.");
+ }
+}
+
+function clearData(){
+ if(confirm("Poistetaanko kaikki harjoitustiedot?")){
+  localStorage.removeItem(KEY);
+  db=structuredClone(initial);
+  render();
+ }
+}
+
+async function checkOffline(){
+ const el=document.getElementById("offlineStatus");
+
+ if(!("serviceWorker" in navigator)){
+  el.textContent="Offline-välimuisti ei ole käytettävissä.";
+  return;
+ }
+
+ try{
+  await navigator.serviceWorker.register("./sw.js");
+  const registration=await navigator.serviceWorker.ready;
+  const cache=await caches.open("treeniagentti-offline-v1");
+  const page=await cache.match("./index.html");
+
+  el.textContent=
+   registration.active&&page
+   ?"✅ Sovelluksen offline-kopio on tallennettu."
+   :"Offline-välimuistia alustetaan.";
+ }catch(e){
+  el.textContent="Offline-välimuistin käyttöönotto epäonnistui.";
+ }
+}
+
+render();
+checkOffline();
+</script>
+
+</body>
+</html>
